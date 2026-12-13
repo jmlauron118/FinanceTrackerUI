@@ -20,6 +20,11 @@ $sidebar-bg-color: $primary-color;
 $main-content-bg-color: #fafafa;
 $text-muted-color: #6b7280;
 
+body {
+  --skeleton-base: #e7edf0;
+  --skeleton-highlight: #f4f7f8;
+}
+
 //Sizes
 $bootstrap-breakpoint-sm: 576px;
 $bootstrap-breakpoint-md: 768px;
@@ -41,6 +46,8 @@ body.light-theme .footer-bg{
 body.dark-theme {
   background-color: $theme-dark-color;
   color: $light-color;
+  --skeleton-base: #343434;
+  --skeleton-highlight: #474747;
 
   .main-head {
     background-color: $theme-dark-color !important;
@@ -58,6 +65,11 @@ body.dark-theme {
   .dashboard-wrapper .card, .sidebar, .footer-bg, .list-group, .list-group-item, .card {
     background-color: $theme-dark-card-color;
     color: $light-color;
+  }
+
+  .card[class*="-skeleton"], .sub-card[class*="-skeleton"] {
+    background: linear-gradient(90deg, var(--skeleton-base) 25%, var(--skeleton-highlight) 50%, var(--skeleton-base) 75%) !important;
+    background-size: 200% 100% !important;
   }
 
   table.table, th, td, .jumbotron, .sub-card, .mat-mdc-select-panel, .btn-control .drag-handle {

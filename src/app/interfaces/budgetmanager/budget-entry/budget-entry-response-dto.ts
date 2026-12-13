@@ -1,4 +1,5 @@
 export interface BudgetEntryResponseDto {
+    id: number;
     budgetEntryId: number;
     budgetCategoryId: number;
     budgetCategoryName: string;

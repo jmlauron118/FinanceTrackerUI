@@ -13,7 +13,6 @@ import { ExpensesBudgetResponseDto } from '@interfaces/budgetmanager/expenses-bu
 import { BudgetEntryResponseDto } from '@interfaces/budgetmanager/budget-entry/budget-entry-response-dto';
 import { BudgetEntryRequestDto } from '@interfaces/budgetmanager/budget-entry/budget-entry-request-dto';
 import { ConfirmDialogService } from '@services/confirm-dialog.service';
-import { SelectionService } from '@services/selection.service';
 
 @Component({
   selector: 'app-sync-budgeted-expenses-dialog',
@@ -27,7 +26,25 @@ export class SyncUnbudgetedExpensesDialogComponent {
   expenseCategoryData: ExpenseCategoryResponseDto[] = [];
   unbudgetedExpensesData: BudgetEntryResponseDto[] = [];
   dateUsed: Date | null = null;
-  totalAmount: number = 0;
+  step: 1 | 2 = 1;
+  selectedEntryIndexes = new Set<number>();
+
+  get selectedExpenses(): BudgetEntryResponseDto[] {
+    return this.unbudgetedExpensesData.filter((_, index) => this.selectedEntryIndexes.has(index));
+  }
+
+  get totalAmount(): number {
+    return this.selectedExpenses.reduce((sum, entry) => sum + entry.amount, 0);
+  }
+
+  get allSelected(): boolean {
+    return this.unbudgetedExpensesData.length > 0 &&
+      this.selectedEntryIndexes.size === this.unbudgetedExpensesData.length;
+  }
+
+  get someSelected(): boolean {
+    return this.selectedEntryIndexes.size > 0 && !this.allSelected;
+  }
 
   constructor(
     private budgetManagerService: BudgetmanagerService,
@@ -37,8 +54,7 @@ export class SyncUnbudgetedExpensesDialogComponent {
     private confirm: ConfirmDialogService,
     private datePipe: DatePipe,
     private dialogRef: MatDialogRef<SyncUnbudgetedExpensesDialogComponent>,
-    @Inject(MAT_DIALOG_DATA) public syncData: { categoryId: number; label: string },
-    public selection: SelectionService<{ id: number }>
+    @Inject(MAT_DIALOG_DATA) public syncData: { categoryId: number; label: string }
   ) {}
 
   ngOnInit() {
@@ -70,15 +86,15 @@ export class SyncUnbudgetedExpensesDialogComponent {
   getUnbudgetedExpenses(): void {
     this.loading.show();
     this.budgetManagerService.getExpensesBudgetByCategory(this.syncData.categoryId).subscribe({
-      next: response => (this.unbudgetedExpensesData = this.mapBudgetEntries(response.data)),
+      next: response => {
+        this.unbudgetedExpensesData = this.mapBudgetEntries(response.data);
+        this.selectedEntryIndexes.clear();
+      },
       error: err => {
         this.snackbar.danger(err, 5000);
         this.loading.hide();
       },
-      complete: () => {
-        this.loading.hide();
-        this.totalAmount = this.unbudgetedExpensesData.reduce((sum, entry) => sum + entry.amount, 0);
-      }
+      complete: () => this.loading.hide()
     });
   }
 
@@ -99,6 +115,7 @@ export class SyncUnbudgetedExpensesDialogComponent {
 
   toBudgetEntryData(entry: ExpensesBudgetResponseDto): BudgetEntryResponseDto {
     return {
+      id: entry.id,
       budgetEntryId: 0,
       budgetCategoryId: 0,
       budgetCategoryName: '',
@@ -126,10 +143,32 @@ export class SyncUnbudgetedExpensesDialogComponent {
     entry.expenseCategoryId = undefined;
   }
 
+  toggleEntry(index: number, checked: boolean): void {
+    checked ? this.selectedEntryIndexes.add(index) : this.selectedEntryIndexes.delete(index);
+  }
+
+  toggleAll(checked: boolean): void {
+    this.selectedEntryIndexes.clear();
+    if (checked) {
+      this.unbudgetedExpensesData.forEach((_, index) => this.selectedEntryIndexes.add(index));
+    }
+  }
+
+  onNext(): void {
+    if (this.selectedEntryIndexes.size > 0) {
+      this.step = 2;
+    }
+  }
+
   onSync(): void {
     const dateUsed = this.formatDate(this.dateUsed);
-    const data = this.unbudgetedExpensesData;
+    const data = this.selectedExpenses;
     let isValid = true;
+
+    if (data.length === 0) {
+      this.step = 1;
+      return;
+    }
 
     if (!dateUsed) {
         this.snackbar.warning('Please select Date Used!');
@@ -147,6 +186,7 @@ export class SyncUnbudgetedExpensesDialogComponent {
 
         for(let entry of data) {
           requestData.push({
+            id: entry.id,
             budgetCategoryId: entry.budgetCategoryId,
             expenseCategoryId: entry.expenseCategoryId ?? 0,
             description: entry.description,

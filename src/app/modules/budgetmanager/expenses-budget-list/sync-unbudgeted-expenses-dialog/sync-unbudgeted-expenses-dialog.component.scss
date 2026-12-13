@@ -5,19 +5,47 @@
 }
 
 .sync-table-container {
-    overflow: none;
+    .sync-step-label {
+        font-weight: 600;
+        margin-bottom: 1rem;
+    }
+
+    .selection-summary {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1rem;
+    }
 
     .date-used {
         margin-bottom: 1rem;
     }
 
-    .cb-width {
-        width: 3%;
+    .selection-table {
+        .cb-width {
+            width: 48px;
+            text-align: center;
+        }
+
+        input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: $primary-color;
+            cursor: pointer;
+        }
+
+        .empty-message {
+            text-align: center;
+        }
     }
 
     table {
         border-collapse: collapse;
         width: 100%;
+    }
+
+    table thead th:last-child {
+        text-align: right;
     }
     
     .table > :not(caption) > * > * {
