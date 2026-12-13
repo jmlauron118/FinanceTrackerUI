@@ -2,20 +2,54 @@
 <hr mat-dialog-title-divider/>
 
 <div class="sync-table-container">
-    <div class="date-used-container">
-        <mat-form-field appearance="outline" class="date-used">
-            <mat-label>Date Used</mat-label>
-            <input matInput [matDatepicker]="picker" [(ngModel)]="dateUsed"/>
-            <mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle>
-            <mat-datepicker #picker></mat-datepicker>
-        </mat-form-field>
-        <span class="total-amount">Total Amount <br>₱{{ totalAmount | number: '1.2-2' }}</span>
-    </div>
-    <div class="sync-table-container">
+    @if (step === 1) {
+        <p class="sync-step-label">Step 1 of 2: Select expenses</p>
+        <div class="selection-summary">
+            <span>{{ selectedEntryIndexes.size }} of {{ unbudgetedExpensesData.length }} selected</span>
+            <span class="total-amount">Selected Amount <br>&#8369;{{ totalAmount | number: '1.2-2' }}</span>
+        </div>
+        <table class="table selection-table">
+            <thead>
+                <tr>
+                    <th class="cb-width">
+                        <input type="checkbox" aria-label="Select all expenses"
+                            [checked]="allSelected" [indeterminate]="someSelected"
+                            [disabled]="unbudgetedExpensesData.length === 0"
+                            (change)="toggleAll($any($event.target).checked)" />
+                    </th>
+                    <th>Description</th>
+                    <th>Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr *ngFor="let entry of unbudgetedExpensesData; let i = index">
+                    <td class="cb-width" data-label="Select">
+                        <input type="checkbox" [attr.aria-label]="'Select ' + entry.description"
+                            [checked]="selectedEntryIndexes.has(i)"
+                            (change)="toggleEntry(i, $any($event.target).checked)" />
+                    </td>
+                    <td data-label="Description">{{ entry.description }}</td>
+                    <td class="amount" data-label="Amount">&#8369;{{ entry.amount | number: '1.2-2' }}</td>
+                </tr>
+                @if (unbudgetedExpensesData.length === 0) {
+                    <tr><td colspan="3" class="empty-message">No unbudgeted expenses found.</td></tr>
+                }
+            </tbody>
+        </table>
+    } @else {
+        <p class="sync-step-label">Step 2 of 2: Set categories</p>
+        <div class="date-used-container">
+            <mat-form-field appearance="outline" class="date-used">
+                <mat-label>Date Used</mat-label>
+                <input matInput [matDatepicker]="picker" [(ngModel)]="dateUsed"/>
+                <mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle>
+                <mat-datepicker #picker></mat-datepicker>
+            </mat-form-field>
+            <span class="total-amount">Total Amount <br>&#8369;{{ totalAmount | number: '1.2-2' }}</span>
+        </div>
         <table class="table responsive-table">
             <thead>
                 <tr>
-                    <!-- <th class="cb-width"></th> -->
                     <th>Description</th>
                     <th>Budget Category</th>
                     <th>Expense Category</th>
@@ -23,19 +57,13 @@
                 </tr>
             </thead>
             <tbody>
-                <tr *ngFor="let entry of unbudgetedExpensesData">
-                    <!-- <td class="cb-width">
-                        <label class="control control-checkbox">
-                            <input type="checkbox"/>
-                            <div class="control_indicator"></div>
-                        </label>
-                    </td> -->
+                <tr *ngFor="let entry of selectedExpenses">
                     <td data-label="Description">
-                        <input type="text" class="table-input" [(ngModel)]="entry.description" 
+                        <input type="text" class="table-input" [(ngModel)]="entry.description"
                             [ngClass]="{'input-error': !entry.description}" placeholder="Enter description" />
                     </td>
                     <td data-label="Budget Category">
-                        <mat-form-field appearance="outline" 
+                        <mat-form-field appearance="outline"
                                         [ngClass]="{'select-error': !entry.budgetCategoryId}">
                             <mat-label>Budget Category</mat-label>
                             <mat-select [(ngModel)]="entry.budgetCategoryId" (selectionChange)="onBudgetCategoryChange(entry)">
@@ -57,15 +85,19 @@
                             </mat-select>
                         </mat-form-field>
                     </td>
-                    <td class="amount" data-label="Amount">
-                        ₱{{ entry.amount | number: '1.2-2' }}
-                    </td>
+                    <td class="amount" data-label="Amount">&#8369;{{ entry.amount | number: '1.2-2' }}</td>
                 </tr>
             </tbody>
         </table>
-    </div>
+    }
 </div>
 <mat-dialog-actions align="end">
     <button mat-button type="button" (click)="onCancel()">Cancel</button>
-    <button mat-flat-button color="primary" (click)="onSync()">Sync</button>
+    @if (step === 1) {
+        <button mat-flat-button color="primary" type="button" (click)="onNext()"
+            [disabled]="selectedEntryIndexes.size === 0">Next</button>
+    } @else {
+        <button mat-button type="button" (click)="step = 1">Back</button>
+        <button mat-flat-button color="primary" type="button" (click)="onSync()">Sync</button>
+    }
 </mat-dialog-actions>
